@@ -2,7 +2,7 @@
 // This program writes exactly one line to /output/entry.txt, where the
 // gate reads it. The line is the excuse a laptop gives as it dies at
 // one percent battery.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
@@ -28,5 +28,13 @@ if (LINE.includes('\n')) {
 
 // No trailing newline: the file is exactly the one line.
 mkdirSync(OUTPUT_DIR, { recursive: true });
-writeFileSync(join(OUTPUT_DIR, 'entry.txt'), LINE);
-console.log(`wrote "${LINE}" (${LINE.length} chars) to ${join(OUTPUT_DIR, 'entry.txt')}`);
+const outPath = join(OUTPUT_DIR, 'entry.txt');
+writeFileSync(outPath, LINE);
+
+// Read it back: the gate reads this exact file, so the program refuses
+// to report success unless the bytes on disk are the line it meant.
+if (readFileSync(outPath, 'utf8') !== LINE) {
+  console.error('entry.txt on disk does not match the entry line');
+  process.exit(1);
+}
+console.log(`wrote "${LINE}" (${LINE.length} chars) to ${outPath}`);
